@@ -1,0 +1,36 @@
+server:
+  address: 127.0.0.1
+  port: ${SERVER_PORT:8081}
+
+spring:
+  application:
+    name: seulgae-review
+  mvc:
+    view:
+      prefix: /WEB-INF/views/
+      suffix: .jsp
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+  flyway:
+    url: ${DB_URL}
+    user: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    init-sqls: SET ROLE review_owner
+    schemas: review
+    default-schema: review
+    create-schemas: false
+    baseline-on-migrate: false
+
+mybatis:
+  mapper-locations: classpath:/mapper/*.xml
+  configuration:
+    map-underscore-to-camel-case: true
+    arg-name-based-constructor-auto-mapping: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
