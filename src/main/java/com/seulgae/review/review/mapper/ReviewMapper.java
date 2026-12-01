@@ -1,6 +1,5 @@
 package com.seulgae.review.review.mapper;
 
-import com.seulgae.review.review.dto.ReviewDTO;
 import java.util.List;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
@@ -21,5 +20,5 @@ public interface ReviewMapper {
      * @param limit 최대 조회 건수
      * @return 식별자 내림차순 리뷰 목록
      */
-    List<ReviewDTO> findRecent(@Param("limit") int limit);
+    List<ReviewRow> findRecent(@Param("limit") int limit);
 }

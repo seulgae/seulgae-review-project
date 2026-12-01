@@ -1,5 +1,6 @@
 package com.seulgae.review.review.controller;
 
+import com.seulgae.review.review.dto.request.ReviewListRequestDTO;
 import com.seulgae.review.review.service.ReviewService;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -29,7 +30,8 @@ public class ReviewPageController {
      */
     @GetMapping("/reviews")
     public String showReviews(Model model) {
-        model.addAttribute("reviews", reviewService.findRecent());
+        var request = ReviewListRequestDTO.builder().build();
+        model.addAttribute("reviews", reviewService.findRecent(request));
         return "review/list";
     }
 }

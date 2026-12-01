@@ -1,7 +1,9 @@
 package com.seulgae.review.review.service.impl;
 
-import com.seulgae.review.review.dto.ReviewDTO;
+import com.seulgae.review.review.dto.request.ReviewListRequestDTO;
+import com.seulgae.review.review.dto.response.ReviewResponseDTO;
 import com.seulgae.review.review.mapper.ReviewMapper;
+import com.seulgae.review.review.service.ReviewResponseAssembler;
 import com.seulgae.review.review.service.ReviewService;
 import java.util.List;
 import org.springframework.stereotype.Service;
@@ -16,8 +18,6 @@ import org.springframework.stereotype.Service;
 @Service
 public class ReviewServiceImpl implements ReviewService {
 
-    private static final int RECENT_REVIEW_LIMIT = 20;
-
     private final ReviewMapper reviewMapper;
 
     public ReviewServiceImpl(ReviewMapper reviewMapper) {
@@ -26,7 +26,9 @@ public class ReviewServiceImpl implements ReviewService {
 
     /** {@inheritDoc} */
     @Override
-    public List<ReviewDTO> findRecent() {
-        return reviewMapper.findRecent(RECENT_REVIEW_LIMIT);
+    public List<ReviewResponseDTO> findRecent(ReviewListRequestDTO request) {
+        return reviewMapper.findRecent(request.limit()).stream()
+                .map(ReviewResponseAssembler::toResponse)
+                .toList();
     }
 }
