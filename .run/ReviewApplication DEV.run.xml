@@ -1,0 +1,14 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="ReviewApplication (DEV)" type="SpringBootApplicationConfigurationType" factoryName="Spring Boot">
+    <module name="seulgae-review-project" />
+    <option name="SPRING_BOOT_MAIN_CLASS" value="com.seulgae.review.ReviewApplication" />
+    <envs>
+      <env name="DB_URL" value="jdbc:postgresql://192.168.250.10:5432/review?currentSchema=review" />
+      <env name="DB_USERNAME" value="review_admin" />
+      <env name="SPRING_CONFIG_IMPORT" value="configtree:./.review-secrets/" />
+    </envs>
+    <method v="2">
+      <option name="Make" enabled="true" />
+    </method>
+  </configuration>
+</component>

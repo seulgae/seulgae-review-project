@@ -1,6 +1,6 @@
 # 리뷰 프로젝트 개발 서버 연결
 
-개발 서버 `seulgae-lab-dev`의 PostgreSQL을 사용합니다. 리뷰 DB와 스키마 이름은 모두 `review`입니다. `review_owner`는 로그인 권한 없이 DB와 스키마를 소유합니다. `review_admin`은 앱과 Flyway가 함께 쓰는 로그인 역할입니다. Flyway는 별도 연결에서 `SET ROLE review_owner`로 전환해 테이블과 샘플 데이터를 만들고, 앱의 조회 연결은 `review_admin` 권한으로 실행됩니다.
+개발 서버 `seulgae-lab-dev`의 PostgreSQL을 사용합니다. DB와 스키마 이름은 모두 `review`입니다. `review_owner`는 DB와 스키마를 소유하고, 앱은 `review_admin`으로 접속합니다.
 
 ## 1. 서버에서 DB와 역할 생성
 
@@ -27,6 +27,8 @@ sudo docker exec -it -u postgres postgresql psql -X -U postgres -d postgres -f /
 sudo docker exec -it -u postgres postgresql psql -X -U postgres -d review -c '\dn+ review'
 ```
 
+리뷰 목록을 테스트하려면 review DB에 접속한 상태에서 [샘플 테이블 SQL](../deploy/dev/create-sample-table.sql)을 한 번 실행하세요. 앱 시작 시 테이블을 생성하는 단계는 없습니다.
+
 ## 2. Windows에서 연결 및 실행
 
 프로젝트 루트에서 다음 환경변수를 설정합니다. `Read-Host -MaskInput`에는 PowerShell 7이 필요합니다.
@@ -38,7 +40,18 @@ $env:DB_PASSWORD = Read-Host 'review_admin password' -MaskInput
 mvn spring-boot:run
 ```
 
-IntelliJ에서는 루트의 `pom.xml`을 Maven 프로젝트로 열고, JDK 17 및 `ReviewApplication` 실행 구성에 동일한 환경변수를 설정합니다. 비밀번호가 포함된 실행 구성은 공유하지 마세요. 기본 API 주소는 `127.0.0.1:8081`이며 포트가 사용 중이면 `SERVER_PORT`를 지정하세요.
+### IntelliJ에서 실행
+
+루트의 `pom.xml`을 Maven 프로젝트로 열고 프로젝트 SDK를 JDK 17로 설정합니다. 프로젝트 루트에서 PowerShell 7로 비밀번호 파일을 한 번 만듭니다.
+
+```powershell
+New-Item -ItemType Directory -Force .review-secrets | Out-Null
+$reviewPassword = Read-Host 'review_admin password' -MaskInput
+Set-Content -LiteralPath .review-secrets/DB_PASSWORD -Value $reviewPassword -Encoding utf8 -NoNewline
+Remove-Variable reviewPassword
+```
+
+실행 구성에서 **ReviewApplication (DEV)**를 선택하고 Run 또는 Debug를 누릅니다. 이 구성은 저장소 루트의 `.run`에 있고, Spring Boot가 `.review-secrets/DB_PASSWORD`를 읽습니다. 기본 API 주소는 `127.0.0.1:8081`입니다. 포트가 사용 중이면 실행 구성의 환경변수에 `SERVER_PORT`를 지정하세요.
 
 ## 3. DB 및 API 확인
 

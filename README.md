@@ -3,7 +3,7 @@
 면접 대비 기술 복습용 Spring 프로젝트입니다. 첫 샘플은 PostgreSQL에 저장된 최근 리뷰를 JSP 화면(`/reviews`)과 JSON API(`/api/v1/reviews`)로 제공합니다.
 
 - Java 17, Maven, Spring Boot 4.1.3
-- MyBatis 4.1.0, PostgreSQL JDBC, Flyway
+- MyBatis 4.1.0, PostgreSQL JDBC
 - 오디세이와 같은 기능별 패키지 구조에 MyBatis XML 매퍼를 연결했습니다.
 
 | 경로 | 역할 |
@@ -15,7 +15,7 @@
 | `review/dto` | 조회 결과와 JSON 응답 |
 | `src/main/webapp/WEB-INF/views/review/list.jsp` | 리뷰 목록 JSP |
 | `src/main/resources/mapper` | MyBatis SQL |
-| `src/main/resources/db/migration` | Flyway 테이블 및 샘플 데이터 |
+| `deploy/dev/create-sample-table.sql` | 샘플 테이블 및 데이터 수동 생성 |
 
 DB 생성 및 접속은 [개발 서버 연결 가이드](docs/dev-server-setup.md)를 따르세요. DB 없이 빌드할 수 있습니다.
 
