@@ -11,6 +11,7 @@
 | `src/main/java/com/seulgae/review` | Spring Boot 진입점 |
 | `review/controller` | HTTP 요청과 응답 처리 |
 | `review/service`, `review/service/impl` | 조회 기능 계약과 구현 |
+| `performance/service`, `performance/service/impl` | 성능 과제 계약, 빌더 조립기, 순차·병렬 조립 구현 |
 | `review/mapper` | MyBatis 매퍼 인터페이스 |
 | `review/dto` | 조회 결과와 JSON 응답 |
 | `src/main/webapp/WEB-INF/views/review/list.jsp` | 리뷰 목록 JSP |
