@@ -35,18 +35,18 @@ public class ReviewPerformanceService {
     public Measurement measure(ReviewPerformanceRequestDTO request) {
         int fetchLimit = request.strategy() == Strategy.BASELINE ? BASELINE_FETCH_LIMIT : request.limit();
 
-        // 매퍼 호출 시간에는 JDBC 통신과 MyBatis 결과 매핑이 포함된다.
+        // 3. DB 조회를 먼저 끝내고 JDBC 통신과 MyBatis 매핑까지 시간을 잰다.
         long queryStart = System.nanoTime();
         var rows = reviewMapper.findRecent(fetchLimit);
         long assemblyStart = System.nanoTime();
 
-        // 조회가 끝난 다음 같은 범위의 행을 순차 또는 병렬 스트림에 넘긴다.
+        // 4. 같은 범위의 행을 고른 뒤 stream() 또는 parallelStream()을 선택한다.
         var selectedRows = rows.subList(0, Math.min(request.limit(), rows.size()));
         var stream = request.assembly() == Assembly.PARALLEL
                 ? selectedRows.parallelStream()
                 : selectedRows.stream();
 
-        // 행마다 새 빌더를 쓰고, toList()는 원본 리스트의 정렬 순서를 유지한다.
+        // 5. map에서 행마다 DTO를 만들고, toList()로 조회 순서를 유지한다.
         var reviews = stream.map(ReviewPerformanceService::buildResponse).toList();
         long assemblyNanos = System.nanoTime() - assemblyStart;
 
@@ -54,7 +54,8 @@ public class ReviewPerformanceService {
     }
 
     /**
-     * 조회 행 하나를 공유 상태 없이 독립적인 DTO로 변환한다.
+     * 5-1. 행마다 builder()를 호출하고 필드 값을 채운 뒤 build()로 DTO를 완성한다.
+     * 병렬 작업에서도 각 행은 자기 빌더만 사용한다.
      *
      * @param row MyBatis가 이미 조회한 리뷰 행
      * @return 해당 행으로 생성한 과제 응답 DTO

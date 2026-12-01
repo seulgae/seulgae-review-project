@@ -27,7 +27,7 @@ JSP가 포함된 WAR는 `java -jar target/seulgae-review-project-0.0.1-SNAPSHOT.
 
 ## 개발 과제 실습 · 리뷰 조회 성능 비교
 
-[과제 코드](src/main/java/com/seulgae/review/performance)는 같은 리뷰 목록을 두 방식으로 조회합니다. 기존 리뷰 API와 같은 MyBatis 매퍼, SQL, 정렬을 사용합니다. 과제 응답은 전용 DTO의 Lombok 빌더로 조립합니다.
+[과제 코드](src/main/java/com/seulgae/review/performance)는 같은 리뷰 목록을 두 방식으로 조회합니다. 기존 리뷰 API와 같은 MyBatis 매퍼, SQL, 정렬을 사용합니다. 과제 응답은 전용 DTO의 직접 구현한 빌더로 조립합니다.
 
 | 전략 | DB에서 조회 | API 응답 |
 | --- | --- | --- |
@@ -73,7 +73,7 @@ COMMIT;
 
 ### 순차·병렬 DTO 조립 비교
 
-Swagger에서 `strategy=OPTIMIZED`, `limit=100`을 고정하고 `assembly=SEQUENTIAL`과 `assembly=PARALLEL`을 각각 실행합니다. `assembly`를 생략하면 `SEQUENTIAL`입니다. [과제 요청 DTO](src/main/java/com/seulgae/review/performance/dto/request/ReviewPerformanceRequestDTO.java)가 세 옵션을 받고, [과제 응답 DTO](src/main/java/com/seulgae/review/performance/dto/response/ReviewPerformanceResponseDTO.java)는 각 행을 변환할 때 Lombok 빌더로 생성됩니다.
+Swagger에서 `strategy=OPTIMIZED`, `limit=100`을 고정하고 `assembly=SEQUENTIAL`과 `assembly=PARALLEL`을 각각 실행합니다. `assembly`를 생략하면 `SEQUENTIAL`입니다. [과제 요청 DTO](src/main/java/com/seulgae/review/performance/dto/request/ReviewPerformanceRequestDTO.java)가 세 옵션을 받고, [과제 응답 DTO](src/main/java/com/seulgae/review/performance/dto/response/ReviewPerformanceResponseDTO.java)는 각 행을 변환할 때 빌더의 직접 구현한 `build()`로 생성됩니다. 빌더의 필드 설정 메서드와 기본 생성자는 Lombok으로 생성합니다.
 
 서비스는 MyBatis 조회를 먼저 끝냅니다. 메모리에서 같은 범위의 행을 고른 다음 `stream()` 또는 `parallelStream()`으로 변환합니다. 작업마다 새 빌더를 사용하므로 스레드 사이에 빌더나 결과 리스트를 공유하지 않습니다. 리스트에서 시작한 순서가 `toList()`까지 유지되므로 JSON의 리뷰 순서도 같습니다. 병렬 스트림은 기본적으로 JVM 공용 ForkJoinPool을 사용하며, 이 실습에서는 DB 조회를 워커에 넘기지 않습니다.
 

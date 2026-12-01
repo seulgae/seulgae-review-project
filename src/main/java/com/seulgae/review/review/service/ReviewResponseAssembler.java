@@ -16,7 +16,7 @@ public final class ReviewResponseAssembler {
     }
 
     /**
-     * 조회 결과를 Lombok 빌더로 응답 DTO에 담는다.
+     * 조회 결과를 직접 구현한 빌더로 응답 DTO에 담는다.
      *
      * @param row MyBatis가 조회한 리뷰 행
      * @return 리뷰 응답 DTO

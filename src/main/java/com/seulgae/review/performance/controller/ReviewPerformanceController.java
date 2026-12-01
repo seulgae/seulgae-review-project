@@ -54,10 +54,12 @@ public class ReviewPerformanceController {
     public List<ReviewPerformanceResponseDTO> compare(
             @Valid @ModelAttribute @ParameterObject ReviewPerformanceRequestDTO request,
             HttpServletResponse response) {
+        // 6. 서비스 측정 결과를 헤더에 넣고 리뷰 목록을 반환한다.
         var measurement = reviewPerformanceService.measure(request);
         response.setHeader("Server-Timing", String.format(Locale.ROOT, "query;dur=%.3f, assembly;dur=%.3f",
                 measurement.queryNanos() / 1_000_000.0, measurement.assemblyNanos() / 1_000_000.0));
         response.setIntHeader("X-Fetched-Rows", measurement.fetchedRows());
+        // 7. Swagger에서 strategy와 limit을 고정하고 assembly만 바꿔 JSON과 시간을 비교한다.
         return measurement.reviews();
     }
 }
