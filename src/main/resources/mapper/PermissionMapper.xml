@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.seulgae.review.permission.mapper.PermissionMapper">
+    <delete id="deleteAll">
+        DELETE FROM review.tb_permission
+    </delete>
+
+    <insert id="insertAll">
+        INSERT INTO review.tb_permission (perm_code, name, group_code)
+        VALUES
+        <foreach collection="items" item="item" separator=",">
+            (#{item.permCode}, #{item.name}, #{item.groupCode})
+        </foreach>
+    </insert>
+
+    <select id="findByCodes" resultType="com.seulgae.review.permission.client.PermissionItem">
+        SELECT perm_code, name, group_code
+        FROM review.tb_permission
+        WHERE perm_code IN
+        <foreach collection="codes" item="code" open="(" separator="," close=")">
+            #{code}
+        </foreach>
+        ORDER BY perm_code
+    </select>
+</mapper>

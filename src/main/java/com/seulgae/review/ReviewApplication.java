@@ -2,6 +2,7 @@ package com.seulgae.review;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.boot.context.properties.ConfigurationPropertiesScan;
 
 /**
  * 리뷰 API와 PostgreSQL 연동을 시작하는 Spring Boot 진입점이다.
@@ -11,6 +12,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
  * @see "None"
  */
 @SpringBootApplication
+@ConfigurationPropertiesScan
 public class ReviewApplication {
 
     /**

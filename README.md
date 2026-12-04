@@ -3,7 +3,7 @@
 면접 대비 기술 복습용 Spring 프로젝트입니다. 첫 샘플은 PostgreSQL에 저장된 최근 리뷰를 JSP 화면(`/reviews`)과 JSON API(`/api/v1/reviews`)로 제공합니다.
 
 - Java 17, Maven, Spring Boot 4.1.3
-- MyBatis 4.1.0, PostgreSQL JDBC
+- MyBatis 4.1.0, PostgreSQL JDBC, Spring Data Redis(Lettuce)
 - 오디세이와 같은 기능별 패키지 구조에 MyBatis XML 매퍼를 연결했습니다.
 
 | 경로 | 역할 |
@@ -17,6 +17,8 @@
 | `src/main/webapp/WEB-INF/views/review/list.jsp` | 리뷰 목록 JSP |
 | `src/main/resources/mapper` | MyBatis SQL |
 | `deploy/dev/create-sample-table.sql` | 샘플 테이블 및 데이터 수동 생성 |
+| `permission` | Redis 권한 캐시 과제(AS-IS DB 적재, TO-BE Redis Hash 캐시) |
+| `deploy/dev/create-permission-table.sql` | 권한 캐시 과제 AS-IS 적재 테이블 수동 생성 |
 
 DB 생성 및 접속은 [개발 서버 연결 가이드](docs/dev-server-setup.md)를 따르세요. DB 없이 빌드할 수 있습니다.
 
@@ -84,3 +86,74 @@ Swagger에서 `strategy=OPTIMIZED`, `limit=100`을 고정하고 `assembly=SEQUEN
 ```
 
 `-Comparison Query`는 DTO 조립을 순차로 고정하고 조회량을 비교합니다. `-Comparison Assembly`는 SQL 조회 상한을 고정하고 DTO 조립만 바꿉니다. 병렬 비교에서는 `AverageFetchedRows`가 같은지 먼저 확인하고, `AssemblyMs`의 평균·p95를 중심으로 봅니다. 변환 비용이 작은 경우 분할, 작업 예약, 결과 결합 비용 때문에 병렬 조립이 더 느릴 수 있습니다.
+
+## 개발 과제 실습 · Redis 권한 캐시(AS-IS → TO-BE)
+
+[과제 코드](src/main/java/com/seulgae/review/permission)는 로그인 사용자의 권한을 두 구조로 조회합니다. 외부 OAuth 권한 API는 [가짜 클라이언트](src/main/java/com/seulgae/review/permission/client/FakePermissionApiClient.java)가 대신합니다. 같은 사용자에게 항상 같은 권한 코드 50개와 전체 목록에 없는 코드 `PERM-UNKNOWN` 하나를 돌려줍니다.
+
+```text
+AS-IS  로그인마다  사용자 권한 API → 전체 목록 API(10만 건) → DB 전체 재적재 → IN 조회
+TO-BE  로그인마다  사용자 권한 API → Redis 캐시 확인
+                       ├─ 있음 → HMGET(권한 코드 500개씩)
+                       └─ 없음 → SETNX 락을 잡은 한 요청만 전체 목록 API → 임시 키에 HSET(1,000건씩)
+                                 → EXPIRE 12h → RENAME으로 교체 → HMGET
+```
+
+| 항목 | AS-IS | TO-BE |
+| --- | --- | --- |
+| 저장소 | `review.tb_permission` (PostgreSQL) | `review:assignment:permissions` Hash (Redis) |
+| 전체 목록 API 호출 | 요청마다 | 캐시가 없을 때 한 번 |
+| 적재 | 한 트랜잭션에서 DELETE 후 1,000건씩 INSERT | 임시 키에 1,000건씩 HSET 후 RENAME |
+| 조회 | `WHERE perm_code IN (...)` | `HMGET` |
+| 만료 | 없음(다음 요청이 덮어씀) | TTL 12시간 |
+| 동시 적재 | 요청마다 재적재가 겹침 | 락을 못 잡은 요청은 캐시가 생길 때까지 대기(`WAIT`) |
+
+### 준비
+
+1. review DB에서 [권한 테이블 SQL](deploy/dev/create-permission-table.sql)을 한 번 실행합니다. 샘플 테이블처럼 `SET ROLE review_owner`가 가능한 세션이 필요합니다.
+2. 개발 서버 Redis는 `default` 사용자를 끄고 ACL 사용자로만 접속합니다. 앱은 `review:*` 키만 다룰 수 있는 `review_app` 사용자를 씁니다. 서버의 `/opt/seulgae-lab/infra/redis/users.acl`에 아래 한 줄을 추가하고, `redis_admin`으로 `ACL LOAD`를 실행합니다. `#` 뒤에는 비밀번호의 SHA-256 해시를 넣습니다.
+
+```text
+user review_app on #<sha256> ~review:* resetchannels -@all +@read +@write +@keyspace +@scripting +@connection +info -@dangerous
+```
+
+   `+info`는 actuator의 Redis 상태 확인에 필요합니다. 이 권한이 없으면 과제 API는 동작해도 `/actuator/health`가 `DOWN`이 됩니다.
+3. Redis 비밀번호를 비밀번호 파일로 만듭니다. 실행 구성 **ReviewApplication (DEV)**는 `REDIS_HOST=192.168.250.10`, `REDIS_USERNAME=review_app`을 이미 지정하고, `.review-secrets/REDIS_PASSWORD`를 읽습니다. 비밀번호 파일 끝에 줄바꿈이 있으면 인증에 실패하므로 `-NoNewline`을 꼭 붙입니다.
+
+```powershell
+$redisPassword = Read-Host 'redis password' -MaskInput
+Set-Content -LiteralPath .review-secrets/REDIS_PASSWORD -Value $redisPassword -Encoding utf8 -NoNewline
+Remove-Variable redisPassword
+```
+
+공유 Redis라서 과제 키는 모두 `review:assignment:permissions`로 시작합니다. 다른 DB 번호를 쓰려면 `REDIS_DATABASE`, 전체 건수는 `PERMISSION_TOTAL_COUNT`, 외부 API 지연은 `PERMISSION_API_DELAY`(예: `300ms`)로 바꿉니다.
+
+### Swagger에서 비교
+
+[Swagger UI](http://localhost:8081/swagger-ui.html)의 `GET /api/v1/assignments/redis/permissions`에서 `userId=user-1`로 고정하고 아래 순서로 실행합니다.
+
+1. `DELETE /api/v1/assignments/redis/permissions/cache`로 캐시를 비웁니다.
+2. `strategy=AS_IS`: 매번 `X-Cache: BYPASS`, `X-Loaded-Rows: 100000`
+3. `strategy=TO_BE` 첫 호출: `X-Cache: MISS`, `X-Loaded-Rows: 100000`
+4. `strategy=TO_BE` 두 번째 호출부터: `X-Cache: HIT`, `X-Loaded-Rows: 0`
+
+세 경우 모두 응답 JSON은 권한 코드 순으로 같아야 합니다. `PERM-UNKNOWN`은 어느 쪽에서도 빠집니다.
+
+| 헤더 | 측정 구간 |
+| --- | --- |
+| `Server-Timing: user-api` | 사용자 권한 API |
+| `Server-Timing: all-api` | 전체 권한 목록 API. HIT이면 0 |
+| `Server-Timing: load` | DB 재적재, Redis 적재, 또는 다른 요청의 적재 대기 |
+| `Server-Timing: lookup` | 권한 코드로 조회(IN 또는 HMGET) |
+| `X-Response-Time-Ms` | 서버 전체 처리 시간 |
+
+Redis에 들어간 값은 `redis-cli`로 확인할 수 있습니다.
+
+```bash
+redis-cli -a "$REDIS_PASSWORD" --no-auth-warning TTL review:assignment:permissions
+redis-cli -a "$REDIS_PASSWORD" --no-auth-warning HLEN review:assignment:permissions
+redis-cli -a "$REDIS_PASSWORD" --no-auth-warning HGET review:assignment:permissions PERM-0000001
+```
+
+결과는 **AS-IS 평균 → TO-BE MISS → TO-BE HIT** 순서로 정리합니다. MISS가 AS-IS보다 느리지 않은지, HIT에서 `all-api`와 `load`가 0인지 확인합니다. 남은 한계는 만료 직후 첫 사용자가 적재를 기다리는 점과 HSET을 묶음마다 왕복하는 점입니다. 다음 후보는 만료 전 배치 재적재와 파이프라이닝입니다.
+

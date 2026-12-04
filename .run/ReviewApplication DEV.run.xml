@@ -5,6 +5,8 @@
     <envs>
       <env name="DB_URL" value="jdbc:postgresql://192.168.250.10:5432/review?currentSchema=review" />
       <env name="DB_USERNAME" value="review_admin" />
+      <env name="REDIS_HOST" value="192.168.250.10" />
+      <env name="REDIS_USERNAME" value="review_app" />
       <env name="SPRING_CONFIG_IMPORT" value="configtree:./.review-secrets/" />
     </envs>
     <method v="2">

@@ -13,6 +13,14 @@ spring:
     url: ${DB_URL}
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      username: ${REDIS_USERNAME:review_app}
+      password: ${REDIS_PASSWORD:}
+      database: ${REDIS_DATABASE:0}
+      timeout: 5s
 
 mybatis:
   mapper-locations: classpath:/mapper/*.xml
@@ -29,3 +37,12 @@ management:
 springdoc:
   swagger-ui:
     display-request-duration: true
+
+# Redis 권한 캐시 과제. 값은 PermissionCacheProperties 기본값과 같고 필요할 때 환경변수로 바꾼다.
+assignment:
+  permission:
+    total-count: ${PERMISSION_TOTAL_COUNT:100000}
+    user-permission-count: 50
+    api-delay: ${PERMISSION_API_DELAY:0ms}
+    key-prefix: review:assignment:permissions
+    ttl: 12h

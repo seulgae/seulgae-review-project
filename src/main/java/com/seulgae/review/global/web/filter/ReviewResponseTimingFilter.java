@@ -7,6 +7,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.Locale;
+import java.util.Set;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 import org.springframework.web.util.ContentCachingResponseWrapper;
@@ -21,8 +22,13 @@ import org.springframework.web.util.ContentCachingResponseWrapper;
 @Component
 public class ReviewResponseTimingFilter extends OncePerRequestFilter {
 
+    private static final Set<String> MEASURED_PATHS = Set.of(
+            "/api/v1/reviews",
+            "/api/v1/assignments/performance/reviews",
+            "/api/v1/assignments/redis/permissions");
+
     /**
-     * 리뷰 목록과 성능 비교 GET 요청에만 시간 측정을 적용한다.
+     * 리뷰 목록과 개발 과제 GET 요청에만 시간 측정을 적용한다.
      *
      * @param request 수신한 HTTP 요청
      * @return 측정 대상에서 제외할 요청이면 true
@@ -31,9 +37,7 @@ public class ReviewResponseTimingFilter extends OncePerRequestFilter {
     protected boolean shouldNotFilter(HttpServletRequest request) {
         String uri = request.getRequestURI();
         String contextPath = request.getContextPath();
-        return !"GET".equals(request.getMethod())
-                || !(uri.equals(contextPath + "/api/v1/reviews")
-                     || uri.equals(contextPath + "/api/v1/assignments/performance/reviews"));
+        return !"GET".equals(request.getMethod()) || !MEASURED_PATHS.contains(uri.substring(contextPath.length()));
     }
 
     /**
